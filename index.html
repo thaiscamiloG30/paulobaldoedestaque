@@ -1,0 +1,189 @@
+import React, { useState, useMemo } from 'react';
+
+// --- 1. DADOS DO DASHBOARD ---
+// Os mesmos dados da versão anterior
+const initialTasks = [
+    {
+        id: 2,
+        title: "Humanização e Rotina do Instagram",
+        desc: "Implementar 4-5 stories diários, trazer Reels para o feed principal e criar destaques com Prova Social.",
+        isDone: false,
+    },
+    {
+        id: 3,
+        title: "Padronização Operacional da Loja Destaque",
+        desc: "Alinhar preparação de carros (micropintura) e intensificar o trabalho ativo nos leads (ligação vs. texto).",
+        isDone: false,
+    },
+    {
+        id: 4,
+        title: "Agendar Treinamentos Unificados",
+        desc: "Realizar treinamento de CapCut Pro (legendas/capas) e de Pré-atendimento (agendamento/qualificação).",
+        isDone: false,
+    },
+    {
+        id: 5,
+        title: "Ativar Recuperação e Indicação",
+        desc: "Monitorar reprovados por 90 dias e contatar base antiga (Black Friday) para ativar programa de indicações.",
+        isDone: false,
+    },
+    {
+        id: 6,
+        title: "Reunião de Alinhamento de Gestão",
+        desc: "Feedback sobre G30, análise de métricas e identificação dos gargalos operacionais.",
+        isDone: true,
+    },
+    {
+        id: 7,
+        title: "Reunião com a equipe de alinhamento dos processos",
+        desc: "", // Descrição movida para datetime
+        datetime: "Terça-feira, 25 de novembro ⋅ 8:15", // Nova propriedade
+        isDone: false,
+        isAppointment: true, 
+    },
+    {
+        id: 8,
+        title: "Reunião edição de video",
+        desc: "Link da aula: https://g30educacaoautomotiva.curseduca.pro/m/lessons/g30-class-programa-g30",
+        datetime: "Sexta-feira, 28 de novembro ⋅ 2:00", // Nova propriedade
+        isDone: false,
+        isAppointment: true, 
+    }
+];
+
+// --- 2. COMPONENTE DO CARTÃO DE TAREFA ---
+/**
+ * Um componente reutilizável para exibir uma única tarefa.
+ * Recebe a tarefa (task) e a função para alternar o estado (onToggle) como props.
+ */
+function TaskCard({ task, onToggle }) {
+    const statusColor = task.isDone ? 'bg-green-500' : 'bg-yellow-400';
+    const cardBg = task.isAppointment ? 'bg-blue-50' : 'bg-white'; // Linha adicionada
+    
+    return (
+        <div 
+            className={relative ${cardBg} shadow-md rounded-lg p-5 flex items-start space-x-4 border border-gray-100 overflow-hidden transition-all duration-200 hover:shadow-lg ${task.isDone ? 'opacity-60' : ''}} // ${cardBg} aplicado
+        >
+            {/* 1. Faixa de Cor do Status */}
+            <div className={absolute left-0 top-0 bottom-0 w-1.5 ${statusColor}}></div>
+
+            {/* 2. Checkbox Customizado */}
+            <div 
+                onClick={() => onToggle(task.id)} 
+                className={`cursor-pointer flex-shrink-0 w-6 h-6 mt-1 rounded border-2 ${task.isDone ? 'bg-green-500 border-green-500' : 'border-gray-300'
+                } flex items-center justify-center transition-all duration-200`}
+            >
+                {task.isDone && (
+                    <svg className="w-4 h-4 text-white" fill="none" strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" viewBox="0 0 24 24" stroke="currentColor">
+                        <path d="M5 13l4 4L19 7"></path>
+                    </svg>
+                )}
+            </div>
+
+            {/* 3. Conteúdo de Texto */}
+            <div className="flex-1">
+                <h3 className={text-base font-bold text-gray-800 ${task.isDone ? 'line-through' : ''}}>
+                    {task.title}
+                </h3>
+                {/* Renderiza a descrição se ela existir */}
+                {task.desc && (
+                    <p className="text-sm text-gray-600 mt-1">
+                        {task.desc}
+                    </p>
+                )}
+                {/* Renderiza a data/hora do agendamento com estilo especial */}
+                {task.isAppointment && task.datetime && (
+                    <p className="text-sm text-orange-600 font-bold mt-1">
+                        {task.datetime}
+                    </p>
+                )}
+            </div>
+        </div>
+    );
+}
+
+// --- 3. COMPONENTE DA BARRA DE PROGRESSO ---
+/**
+ * Exibe a barra de progresso geral.
+ * Recebe o progresso (progress) como um número de 0 a 100.
+ */
+function ProgressBar({ progress }) {
+    const percent = Math.round(progress);
+
+    return (
+        <div className="mb-8">
+            <span className="block text-sm font-bold text-gray-700 mb-2">
+                Progresso Geral das Missões
+            </span>
+            <div className="w-full bg-gray-200 rounded-full h-6 overflow-hidden">
+                <div 
+                    className="bg-green-500 h-6 rounded-full flex items-center justify-center transition-all duration-500 ease-out"
+                    style={{ width: ${percent}% }}
+                >
+                    <span className="text-xs font-bold text-white px-2">
+                        {percent}%
+                    </span>
+                </div>
+            </div>
+        </div>
+    );
+}
+
+// --- 4. COMPONENTE PRINCIPAL DA APLICAÇÃO ---
+/**
+ * O componente raiz que gerencia o estado e renderiza a página.
+ */
+export default function App() {
+    // Estado para gerenciar a lista de tarefas
+    const [tasks, setTasks] = useState(initialTasks);
+
+    // Alterna o estado 'isDone' de uma tarefa
+    const handleToggleTask = (taskId) => {
+        setTasks(prevTasks =>
+            prevTasks.map(task =>
+                task.id === taskId ? { ...task, isDone: !task.isDone } : task
+            )
+        );
+    };
+
+    // Calcula o progresso. useMemo evita recálculos desnecessários.
+    const progressPercent = useMemo(() => {
+        const doneCount = tasks.filter(t => t.isDone).length;
+        const totalCount = tasks.length;
+        return totalCount > 0 ? (doneCount / totalCount) * 100 : 0;
+    }, [tasks]);
+
+    return (
+        <div className="bg-gray-100 min-h-screen p-4 md:p-8">
+            <div className="max-w-3xl mx-auto bg-white rounded-xl shadow-lg p-6 md:p-8">
+                
+                {/* Cabeçalho */}
+                <header className="text-center mb-8">
+                    <h1 className="text-3xl font-bold text-gray-800">
+                        Plano de Ação - G30 & Gestão
+                    </h1>
+                    <p className="text-lg text-gray-500 mt-1">
+                        Novembro de 2025 | Baldo & Destaque
+                    </p>
+                </header>
+
+                {/* Seção de Progresso */}
+                <section>
+                    <ProgressBar progress={progressPercent} />
+                </section>
+
+                {/* Lista de Tarefas */}
+                <section className="space-y-4">
+                    {tasks.map(task => (
+                        <TaskCard 
+                            key={task.id} 
+                            task={task} 
+                            onToggle={handleToggleTask} 
+                        />
+                    ))}
+                </section>
+
+            </div>
+        </div>
+    );
+}
